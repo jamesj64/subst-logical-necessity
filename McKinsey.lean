@@ -10,6 +10,7 @@ public import McKinsey.FreshWitness
 public import McKinsey.Presentation
 public import McKinsey.Propositional
 public import McKinsey.R1
+public import McKinsey.EdgeClusterIncomparable
 
 /-! Formalization of *Substitution Underdetermines Logical Necessity*
 See README.md for the correspondence between the paper and Lean declarations. -/
