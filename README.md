@@ -13,7 +13,7 @@ lake --wfail build
 lake env lean Audit.lean
 ```
 
-The [audit](Audit.lean) checks that the project root imports every proof module and examines every declaration, including private and generated declarations. It rejects project axioms and dependencies beyond `propext`, `Classical.choice`, and `Quot.sound`. It checked 1,620 declarations, including 1,130 theorems, across 46 project modules.
+The [audit](Audit.lean) checks that the project root imports every proof module and examines every declaration, including private and generated declarations. It rejects project axioms and dependencies beyond `propext`, `Classical.choice`, and `Quot.sound`. It checked 1,765 declarations, including 1,243 theorems, across 49 project modules.
 
 ## Paper-to-Lean index
 
@@ -32,6 +32,7 @@ Names below are relative to `McKinsey`. General cluster results are in `McKinsey
 | Proposition 10. Assignment independence and fixed-point characterization | `assignment_independence`, `attainable_iff_fixed`, `least_fixed_iff_external_fixed` | [Assignment](McKinsey/Assignment.lean) |
 | Corollary 11. Infinitely many extensions and fixed points | `ClusterSize.infinitely_many_extensions`, `ClusterSize.hierarchy_fixed_points` | [Cluster witness](McKinsey/ClusterWitness.lean) |
 | Proposition 12. Gödel–Tarski fragment equals intuitionistic ML (and boxed-atom agreement) | `ClusterSize.translate_mem_stage_iff`, `ClusterSize.translate_mem_omega_iff`, `ClusterSize.boxed_atoms_mem_omega_iff` | [Translation and tokens](McKinsey/Companion.lean) · [all multiplicities](McKinsey/StageOne.lean) |
+| After Corollary 14. For each atomic assignment, $L_2$ is the greatest attainable boxed theory omitting $G(p)$ | `NonGrzBound.boxed_subset_two_copy_iff`, `NonGrzBound.greatest_nonGrz_attainable` | [Two-copy upper bound](McKinsey/NonGrzBound.lean) |
 | Proposition 15 and Corollary 17. Strict separation $\mathrm{S4M}^+ \subsetneq \mathrm{Val}_{\mathrm{M}}$ and external validity bounds | `delta2_branching_neg_mem_ValM`, `SplitFork.delta2_branching_neg_not_mem_S4MPlus`, `delta2_branching_separates`, `S4MPlus_ssubset_ValM`, `ClusterSize.external_bounds`, `ClusterSize.external_strict_stage` | [External fork](McKinsey/ExternalFork.lean) · [four-world counterframe](McKinsey/StrictLower.lean) · [external bounds](McKinsey/ClusterWitness.lean) |
 | Proposition 16 and Corollary 17. An attainable edge logic strictly separates external validity from the cluster limit and is incomparable with every stage from three onward | `EdgeCluster.K_attainable`, `ValM_ssubset_omegaStage`, `EdgeCluster.K_incomparable_stage`, `EdgeCluster.K_incomparable_omegaStage`, `fixed_points_not_chain` | [Attainability](McKinsey/EdgeClusterWitness.lean) · [strict upper bound](McKinsey/EdgeClusterSeparation.lean) · [incomparability](McKinsey/EdgeClusterIncomparable.lean) |
 | Proposition 18. Direct failure of rule (R1) across $L_2, L_3, \dots, L_\omega$ | `r1_grz_premise_omega`, `r1_grz_premise_stage`, `not_R1Closed`, `not_R1Closed_stage`, `not_R1Closed_omegaStage` | [Rule R1](McKinsey/R1.lean) |
