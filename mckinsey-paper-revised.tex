@@ -1,0 +1,541 @@
+% "Substitution Underdetermines Logical Necessity"
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\setlength{\emergencystretch}{1.5em}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{xcolor}
+\definecolor{linkblue}{RGB}{20,50,110}
+\usepackage[colorlinks=true,linkcolor=linkblue,urlcolor=linkblue,citecolor=black]{hyperref}
+\hypersetup{pdftitle={Substitution Underdetermines Logical Necessity}, pdfauthor={James Jordan}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\newcommand{\Med}{\mathrm{Med}}
+\newcommand{\ML}{\mathrm{ML}}
+\newcommand{\Grz}{\mathrm{Grz}}
+\newcommand{\Sfour}{\mathrm{S4}}
+\newcommand{\SfourM}{\mathrm{S4M}}
+\newcommand{\SfourMp}{\mathrm{S4M}^{+}}
+\newcommand{\Sub}{\mathrm{Sub}}
+\newcommand{\ValM}{\mathrm{Val}_{\mathrm{M}}}
+\newcommand{\calM}{\mathcal{M}}
+\newcommand{\calF}{\mathcal{F}}
+\newcommand{\Elogic}{\mathsf{E}}
+\newcommand{\Prop}{\mathrm{Prop}}
+\newcommand{\Lang}{\mathcal{L}}
+\newcommand{\row}{\mathrm{row}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\detokenize{#1}}}
+
+\title{\textbf{Substitution Underdetermines Logical Necessity}}
+\author{James Jordan\\[2pt]\normalsize Independent Researcher}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent McKinsey (1945) proposed characterizing logical necessity as truth under all uniform substitutions. That is, $v(\Box A)=1$ just in case $v(\sigma A)=1$ for every uniform substitution $\sigma$, where $v$ is a classical valuation of the modal language. While an atomic truth assignment fixes $v$ on all non-modal formulas, the instances $\sigma A$ may themselves contain $\Box$, raising the question whether every atomic assignment extends to such a valuation (a \emph{McKinsey valuation}) and whether the extension is unique. Building on existence results of Prucnal (1979) and Fine, Bacon and Fine (2024) showed that every atomic assignment extends to a McKinsey valuation whose necessary truths $\{A : v(\Box A)=1\}$ form Medvedev's modal logic, and conjectured that this extension is unique. If so, uniform substitution would pin down a single logic of logical necessity from the non-modal truth values alone. We refute this conjecture by proving that uniform substitution underdetermines logical necessity: every atomic assignment admits infinitely many distinct McKinsey extensions, whose logics of necessary truths form both an infinite strictly descending chain and incomparable branches. Consequently, the formulas necessary across all McKinsey valuations form a proper sublogic of the intersection of our descending chain, while also strictly exceeding Bacon and Fine's axiomatic lower bound. Finally, we refute Bacon and Fine's witness-depth conjecture, showing that substitutions of modal depth two cannot falsify the Grzegorczyk axiom whereas depth three suffices for all true possibilities across our constructions, and show that non-Medvedev extensions violate their infinitary rule~(R1). The main results are formalized in Lean~4.
+
+\medskip
+\noindent\emph{Keywords:} substitutional modal semantics, McKinsey's condition, logical necessity, Medvedev's logic, Grzegorczyk axiom, modal companions, structural completeness.
+
+\noindent\emph{2020 Mathematics Subject Classification:} 03B45, 03B55.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+On a substitutional account of logical truth, a sentence is logically true just in case it remains true under every uniform replacement of its nonlogical vocabulary. To give modal logic a semantics without primitive modal notions, McKinsey (1945) proposed interpreting the necessity operator $\Box$ in the same way. Let $\Lang$ be the set of formulas of the standard propositional modal language over a countably infinite set of sentence letters $\Prop$, and let $\Sub$ be the set of all simultaneous uniform substitutions of formulas in $\Lang$ for sentence letters, commuting with every logical connective, including $\Box$. McKinsey's condition on a classical valuation $v : \Lang \to \{0,1\}$ can then be stated as
+\begin{equation}
+v(\Box A) = 1 \iff v(\sigma A) = 1 \text{ for every } \sigma \in \Sub. \tag{M}\label{eq:M}
+\end{equation}
+Call a classical valuation a \emph{McKinsey valuation} if it satisfies~\eqref{eq:M} for all $A \in \Lang$.
+
+Every classical valuation $v$ is determined on all non-modal formulas by its \emph{atomic assignment} $a = v|_{\Prop} : \Prop \to \{0,1\}$. It is natural to ask whether, once $a$ is fixed, condition~\eqref{eq:M} likewise determines $v$ on modal formulas. Yet one cannot compute $v$ from $a$ from the bottom up: evaluating $v(\Box A)$ via~\eqref{eq:M} requires knowing $v(\sigma A)$ for every substitution $\sigma \in \Sub$, including substitutions that replace sentence letters by formulas containing $\Box$, so $\sigma A$ may be more complex than $\Box A$ itself. Two foundational questions therefore arise:
+\begin{enumerate}[label=(\arabic*), leftmargin=2.2em]
+\item \emph{Existence.} Does every atomic assignment $a$ extend to at least one McKinsey valuation?
+\item \emph{Uniqueness.} Once $a$ is fixed, does~\eqref{eq:M} uniquely determine the extension, and in particular the set $\Delta_v = \{A \in \Lang : v(\Box A) = 1\}$ of formulas counted as necessary?
+\end{enumerate}
+
+Both questions have a distinguished history, recently revived and developed systematically by Bacon and Fine (2024). Harvey Friedman (1975, Problem~42) posed the modal problem for the atomic assignment making every sentence letter true, stating that a McKinsey extension exists and is not unique. Existence was proved independently by Prucnal (1979) and by Kit Fine. Presenting Fine's construction for arbitrary atomic assignments $a$, Bacon and Fine (2024, Theorem~4.3.8) show that every $a$ extends to a McKinsey valuation $u_a$ whose boxed theory $\Delta_{u_a}$ is Medvedev's modal logic $\Med$. They also establish $\Med$ as a universal upper bound: $\Delta_v \subseteq \Med$ for \emph{every} McKinsey valuation $v$ (Bacon and Fine, 2024, Theorem~4.3.12).
+
+On uniqueness, however, Bacon and Fine (2024, Conjecture~4.3.2) conjecture that for the full substitution class $\Sub$, the Medvedev valuation $u_a$ is the \emph{only} McKinsey extension of $a$. In their framework, the \emph{logic of logical necessity} (external validity) is defined as
+\[
+\ValM = \{A \in \Lang : v(\sigma A) = 1 \text{ for all McKinsey } v \text{ and all } \sigma \in \Sub\} = \bigcap_{v\text{ McKinsey}} \Delta_v.
+\]
+If Conjecture~4.3.2 held, condition~\eqref{eq:M} would implicitly determine $\Box$ from the atomic assignment alone, and internal necessity $\Delta_v$ would coincide with external validity $\ValM = \Med$. Bevan (2022, \S8.2, Corollary~8.2.25; 2025, \S1.4) independently formulated the uniqueness problem as the question whether $\Med$ is the unique fixed point of a meta-logic operator $\calM$ on modal logics.
+
+We refute Bacon and Fine's uniqueness conjecture and settle Friedman's Problem~42 affirmatively. We first exhibit a concrete second extension distinguished from $u_a$ by the Grzegorczyk axiom; Theorem~\ref{thm:hierarchy} then generalizes the construction to a strictly descending infinite chain and its limit.
+
+\begin{theorem}\label{thm:main}
+There is a normal modal logic $L \subsetneq \Med$ such that, for every atomic assignment $a$, the classical valuation $w_a$ extending $a$ and satisfying
+\[
+w_a(\Box B) = 1 \iff B \in L \qquad \text{for every } B \in \Lang
+\]
+is a McKinsey valuation. Moreover, the Grzegorczyk axiom
+\[
+G(p) = \Box\bigl(\Box(p \to \Box p) \to p\bigr) \to p
+\]
+belongs to $\Med \setminus L$.
+\end{theorem}
+
+For every atomic assignment $a$ (in particular, the all-true assignment of Friedman's Problem~42), we have $u_a(\Box G(p)) = 1$ whereas $w_a(\Box G(p)) = 0$. The role of the Grzegorczyk axiom (Grzegorczyk, 1967) is structural. On any reflexive transitive Kripke frame, failure of $G(p)$ at a world $x$ means that $p$ is false at $x$, yet every accessible $p$-false world can reach a $p$-true world that in turn reaches a $p$-false world. On a finite \emph{partial order}, such as a finite Medvedev frame, every forward chain of distinct worlds terminates, so no such alternation can persist and $G(p)$ is valid. On a finite \emph{preorder}, by contrast, a proper cluster of mutually accessible points can sustain the alternation and falsify $G(p)$.
+
+Bacon and Fine already use the three-point preorder of Figure~\ref{fig:cone}, in their study of \emph{restricted} classes of substitutions, to show that $G(p)$ is not a theorem of $\SfourM$ (Bacon and Fine, 2024, \S4.5.1, n.~20). For the full substitution class $\Sub$, however, falsifying $G(p)$ on a Kripke frame is only the starting point: one must construct a valuation $w_a$ satisfying~\eqref{eq:M} in which \emph{every} failure of necessity is witnessed by an actual false substitution instance evaluated under $w_a$ itself.
+
+These results show both how much and how little McKinsey's condition fixes about logical necessity. Condition~\eqref{eq:M} determines the truth values of all formulas of modal depth at most two from the atomic assignment alone (Theorem~\ref{thm:sharp}), and across our descending chain it fixes Medvedev's intuitionistic logic $\ML$ on the G\"odel--Tarski translation (Proposition~\ref{prop:companion}). Starting at modal depth three, however, different choices of which formulas count as necessary can each supply all of their own witnessing substitutions, so uniform substitution alone does not single out a unique modal logic of logical necessity.
+
+\paragraph{Overview.}
+Section~\ref{sec:prelim} fixes notation and background. Section~\ref{sec:frames} introduces active-singleton frames $F(X,T)$, defines $L$, and separates $L$ from $\Med$ via $G(p)$. Section~\ref{sec:proof} proves Theorem~\ref{thm:main} via definable bounded morphisms and establishes a uniform depth-three bound on witnessing substitutions (Corollary~\ref{cor:depth}). Section~\ref{sec:hierarchy} develops the structural theory of McKinsey valuations: the strictly descending chain $\Med = L_1 \supsetneq L_2 \supsetneq \cdots$ and its attainable limit $L_\omega$, yielding infinitely many fixed points of $\calM$ (Theorem~\ref{thm:hierarchy} and Corollary~\ref{cor:fixed}); the sharpness of witness depth three and an explicit depth-three test for $G(p)$, refuting Bacon and Fine's Conjecture~4.5.15 (Theorem~\ref{thm:sharp}); and the dichotomy showing that $L_2$ is the greatest attainable boxed theory omitting $G(p)$ (Proposition~\ref{prop:nongrz}). Section~\ref{sec:companions} shows that every logic in the chain is a modal companion of $\ML$ and collapses to $\Med$ upon adjoining $G(p)$, connecting uniqueness above $\Grz$ to Friedman's intuitionistic Problem~41 (Proposition~\ref{prop:companion} and Corollary~\ref{cor:grzselection}), and proves $\SfourMp \subsetneq \ValM$ alongside the failure of Bacon and Fine's rule~(R1) (Proposition~\ref{prop:lower} and Section~\ref{sec:syntactic}). Section~\ref{sec:open} collects open problems. Appendix~\ref{app:edge} constructs an attainable binary-edge logic $\Elogic \subsetneq L_2$ incomparable with $L_3, \dots, L_\omega$, establishing non-linearity of attainable theories, $\ValM \subsetneq L_\omega$, and unattainability of $\Elogic \cap L_\omega$ (Theorem~\ref{thm:edge-attain} and Proposition~\ref{prop:upper}).
+
+\subsection{Preliminaries and notation}\label{sec:prelim}
+
+The propositional modal language $\Lang$ is built from a countably infinite set $\Prop$ of sentence letters using primitive connectives $\bot$, $\to$, and $\Box$, with standard Boolean abbreviations ($\neg A \coloneqq A \to \bot$, $\top \coloneqq \neg\bot$, $\land$, $\lor$, $\leftrightarrow$, with empty conjunctions and disjunctions equal to $\top$ and $\bot$, respectively) and $\Diamond A \coloneqq \neg\Box\neg A$. A \emph{uniform substitution} $\sigma \in \Sub$ is a map $\Prop \to \Lang$, extended homomorphically to $\Lang$ so that $\sigma(\Box A) = \Box(\sigma A)$. Composition is written $(\rho \circ \sigma)(A) = \rho(\sigma A)$.
+
+The \emph{modal depth} $d(A)$ of a formula $A \in \Lang$ is defined recursively by $d(p) = d(\bot) = 0$ for $p \in \Prop$, $d(A \to B) = \max(d(A), d(B))$, and $d(\Box A) = d(A) + 1$. A substitution $\sigma \in \Sub$ has \emph{depth at most $n$} if $d(\sigma(p)) \leq n$ for every $p \in \Prop$.
+
+A \emph{classical valuation} is a function $v : \Lang \to \{0,1\}$ respecting the classical Boolean truth tables. Its \emph{atomic assignment} is the restriction $a = v|_{\Prop}$, and its \emph{boxed theory} is $\Delta_v = \{A \in \Lang : v(\Box A) = 1\}$. Because every modal formula is a Boolean combination of sentence letters occurring outside the scope of $\Box$ and outermost boxed subformulas, $v$ is completely determined by $a$ and $\Delta_v$. Conversely, given any set $\Gamma \subseteq \Lang$ and atomic assignment $a$, we write $v_{\Gamma,a}$ for the unique classical valuation extending $a$ with $\Delta_{v_{\Gamma,a}} = \Gamma$.
+
+A \emph{normal modal logic} is a set $\Gamma \subseteq \Lang$ containing all propositional tautologies and the distribution axiom $\Box(A \to B) \to (\Box A \to \Box B)$, and closed under modus ponens, necessitation ($A \in \Gamma \Rightarrow \Box A \in \Gamma$), and uniform substitution ($A \in \Gamma \Rightarrow \sigma A \in \Gamma$ for all $\sigma \in \Sub$). For a normal modal logic $\Gamma$ and formula $B$, we write $\Gamma + B$ for the smallest normal modal logic containing $\Gamma \cup \{B\}$.
+
+In Kripke semantics, a \emph{frame} $(W, R)$ consists of a nonempty set $W$ and a binary accessibility relation $R$ on $W$; we say $z$ \emph{sees} $y$ when $z R y$. A \emph{model} $M = (W, R, V)$ equips a frame with a valuation $V : \Prop \to \mathcal{P}(W)$, with satisfaction $M, z \models A$ defined as usual (in particular, $M, z \models \Box C$ iff $M, y \models C$ for every $y$ seen by $z$). On a reflexive transitive frame (a preorder), the \emph{cone} of $z \in W$ is the subframe on $\{y \in W : z R y\}$ with the inherited relation; restricting a model to a cone preserves modal truth throughout the cone. A map $f : W_1 \to W_2$ between frames is a \emph{bounded morphism} if it preserves accessibility ($z R_1 y \Rightarrow f(z) R_2 f(y)$, the \emph{forth} condition) and satisfies the \emph{back} condition: whenever $f(z) R_2 t$, there exists $y \in W_1$ with $z R_1 y$ and $f(y) = t$. Bounded morphisms preserve modal truth under pulled-back valuations (Blackburn, de Rijke, and Venema, 2001, \S2.1).
+
+\section{Active-singleton frames and a second boxed theory}\label{sec:frames}
+
+We first recall Bacon and Fine's characterization of the Medvedev valuation. A \emph{finite Medvedev frame} has as its worlds the nonempty subsets of a finite nonempty set $X$, where $Y$ sees $Z$ iff $Z \subseteq Y$. Let $\Med$ be the modal logic of all finite Medvedev frames under arbitrary valuations. It is the greatest modal companion of Medvedev's (1962, 1966) intuitionistic logic of finite problems $\ML$ (see Shehtman, 1990). For every atomic assignment $a$, Bacon and Fine (2024, Theorems~4.3.8 and~4.3.12) prove that $u_a = v_{\Med, a}$ is a McKinsey valuation and that $\Delta_v \subseteq \Med$ for every McKinsey valuation $v$. Any second McKinsey extension of $a$ must therefore have a boxed theory strictly contained in $\Med$.
+
+To construct a weaker logic $L \subsetneq \Med$ that still supports substitutional witnesses, we modify finite Medvedev frames just enough to break antisymmetry at designated singletons while preserving the combinatorial structure needed to encode bounded morphisms. Equip a finite nonempty set $X$ with a distinguished subset $T \subseteq X$ of \emph{active} elements. The points of the frame $F(X,T)$ carry coordinates
+\[
+(Y, H), \qquad \varnothing \neq Y \subseteq X, \quad H \subseteq Y \cap T.
+\]
+Here $Y$ tracks the remaining vertices and $H$ tracks those that remain \emph{active}. Each coordinate $(Y, H)$ labels a single point of $F(X,T)$, with one exception: for each $x \in T$, the active singleton coordinate $(\{x\}, \{x\})$ labels \emph{two} distinct, mutually accessible points (its two \emph{copies}). Accessibility depends only on coordinates: a point at $(Y, H)$ sees a point at $(Z, K)$ iff
+\[
+Z \subseteq Y \quad \text{and} \quad K \subseteq H,
+\]
+irrespective of which copy is chosen. Thus $F(X,T)$ is a finite reflexive transitive frame whose only proper clusters are the two-point clusters at $(\{x\},\{x\})$ for $x \in T$.
+
+Write $e_x$ for the unique deactivated endpoint at $(\{x\}, \varnothing)$. The points at the top coordinate $(X, T)$ are the roots of $F(X,T)$ (when $X = T = \{x\}$, its two copies are mutually accessible roots). Because $H \subseteq Y \cap T$ implies $K \subseteq H \land K \subseteq Z \cap T \iff K \subseteq Z \cap H$, the cone of any point at $(Y, H)$ is isomorphic to $F(Y, H)$. When $T = \varnothing$, no vertices are active and $F(X, \varnothing)$ is the ordinary Medvedev frame on $X$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>={Stealth[length=5pt]}, pt/.style={circle,draw,minimum size=22pt,inner sep=0pt,font=\small}]
+\node[pt] (d0) at (0,0) {$d_0$};
+\node[pt] (d1) at (3.4,0) {$d_1$};
+\node[pt] (e) at (1.7,-2) {$e_x$};
+\draw[->] (d0) to[bend left=18] (d1);
+\draw[->] (d1) to[bend left=18] (d0);
+\draw[->] (d0) -- (e);
+\draw[->] (d1) -- (e);
+\node[left=6pt,font=\footnotesize] at (d0.west) {$p=0$};
+\node[right=6pt,font=\footnotesize] at (d1.east) {$p=1$};
+\node[right=6pt,font=\footnotesize] at (e.east) {$p=1$};
+\end{tikzpicture}
+\caption{The cone $F(\{x\},\{x\})$ of an active singleton (reflexive loops omitted). The indicated valuation falsifies $G(p)$ at $d_0$.}\label{fig:cone}
+\end{figure}
+
+Let $L$ be the set of formulas valid on all frames $F(X, T)$. As a Kripke frame logic, $L$ is a normal modal logic. Since every finite Medvedev frame occurs as $F(X, \varnothing)$, we have $L \subseteq \Med$, and the inclusion is strict:
+
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Validity in $\Med$:} $G(p) \in \Med$. Suppose $\Box(\Box(p \to \Box p) \to p)$ holds at a point $z$ where $p$ fails in a finite partial order. Choose a $p$-false point $y$ in the cone of $z$ that is maximal with respect to accessibility (seeing no other $p$-false point). By antisymmetry, every point strictly accessible from $y$ satisfies $p$ permanently, so $y \models \Box(p \to \Box p)$ while $y \not\models p$, contradicting the boxed antecedent at $z$.
+\item \emph{Failure in $L$:} $G(p) \notin L$. In Figure~\ref{fig:cone}, $p$ fails at $d_0$ while $p$ holds at $d_1$ and $e_x$. Because $d_0$ sees $d_1$ and $d_1$ sees $d_0$, we have $d_0 \not\models \Box(p \to \Box p)$, so $\Box(p \to \Box p) \to p$ holds at all three points of the cone, falsifying $G(p)$ at $d_0$.
+\end{itemize}
+
+Note that truth at a single world of Figure~\ref{fig:cone} does not itself yield a McKinsey valuation: putting $\theta(p) = \Box(p \to \Box p) \to p$, we have $d_0 \models \Box\theta(p)$, yet substituting $p \mapsto \bot$ falsifies $\theta(\bot)$ at $d_0$. Instead, we define $w_a \coloneqq v_{L,a}$ via frame validity across the entire class of frames $F(X, T)$:
+\begin{equation}
+w_a(\Box B) = 1 \iff B \in L. \tag{L}\label{eq:L}
+\end{equation}
+Equivalently, $w_a(\Diamond C) = 1$ iff $C$ is satisfiable on some frame $F(X, T)$. Since $G(p) \in \Med \setminus L$, we have $u_a(\Box G(p)) = 1$ and $w_a(\Box G(p)) = 0$. It remains to verify~\eqref{eq:M} for $w_a$.
+
+\section{From countermodels to substitutions}\label{sec:proof}
+
+To verify~\eqref{eq:M} for $w_a$, the forward direction follows from closure of $L$ under uniform substitution together with Lemma~\ref{lem:true} below. The converse direction is the heart of the proof: given $B \notin L$ and a finite countermodel $M$ on a target frame $F(X, T)$, we construct a uniform substitution $\sigma \in \Sub$ such that $w_a(\sigma B) = 0$.
+
+Our strategy adapts the endpoint-partition method of Bacon and Fine (2024, \S\S4.3.1--4.3.2, Lemma~4.3.7, Theorem~4.3.8, Corollary~4.3.10, and Proposition~4.3.11). From an \emph{arbitrary} source model $N$ on $F(U, S)$, we construct a bounded morphism $f : F(U, S) \to F(X, T)$ determined by $N$ such that each point fiber $f^{-1}(t)$ is defined by a modal formula $\chi_t$ independent of $N$. Setting $\sigma(p) = \bigvee_{M, t \models p} \chi_t$ then forces $\sigma B$ to track $B$ along $f$ uniformly across all source models $N$. To capture active singletons in addition to endpoint colors, we supplement the endpoint partition with a guard letter $s$ isolating active clusters from their endpoints and a second letter $q$ distinguishing their copies.
+
+\begin{lemma}\label{lem:true}
+If $E \in L$, then $w_a(E) = 1$.
+\end{lemma}
+
+\begin{proof}
+List the outermost boxed subformulas $\Box B_1, \dots, \Box B_n$ of $E$. For each $j$ with $B_j \notin L$, choose a countermodel to $B_j$ and restrict it to the cone of a falsifying point, obtaining a model on some frame $F(X_j, T_j)$ with a designated falsifying root $t_j$ at $(X_j, T_j)$. Rename the base sets $X_j$ to be pairwise disjoint, pick a fresh vertex $r_0 \notin \bigcup_j X_j$, and form $F(X, T)$ with $X = \{r_0\} \cup \bigcup_j X_j$ and $T = \bigcup_j T_j$. (If every $B_j \in L$, take $X = \{r_0\}$ and $T = \varnothing$.)
+
+Because the sets $X_j$ are pairwise disjoint, the cones of $(X_j, T_j)$ are pairwise disjoint generated subframes of $F(X, T)$, so we may copy each countermodel's valuation onto its cone without conflict, preserving truth throughout each cone. Because $r_0 \in X \setminus T$, the top coordinate $(X, T)$ is not duplicated and lies outside every copied cone. We may therefore assign the sentence letters at $(X, T)$ their values under $a$ and complete the valuation arbitrarily on remaining points. At the root $(X, T)$, every listed $\Box B_j$ with $B_j \notin L$ is false (the copied root $t_j$ is accessible), while every $\Box B_j$ with $B_j \in L$ is true by validity. Hence $(X, T)$ agrees with $w_a$ on $E$. Since $E \in L$, $E$ holds at $(X, T)$, so $w_a(E) = 1$.
+\end{proof}
+
+\subsection{Recognizing an active vertex}\label{sec:detector}
+
+Fix distinct sentence letters $s, q$. In a source model $N$ on $F(U, S)$, say that $s, q$ \emph{mark} an active vertex $u \in S$ if $s$ holds at both copies of $(\{u\},\{u\})$, $q$ takes opposite truth values on those two copies, and $s$ is false at $e_u$. Write $M_{s,q} \subseteq S$ for the set of marked active vertices, and define the depth-two formula
+\begin{equation}
+  \delta_2(s,q) = s \land \Box\bigl(s \to (\Diamond(s \land q) \land \Diamond(s \land \neg q))\bigr).
+  \label{eq:two-detector}
+\end{equation}
+
+\begin{lemma}\label{lem:detect}
+In any model on a frame $F(U, S)$, a point satisfying $\delta_2(s,q)$ sees a marked active vertex. Conversely, both active copies of every marked active vertex satisfy $\delta_2(s,q)$.
+\end{lemma}
+
+\begin{proof}
+Suppose $z \models \delta_2(s,q)$. Since $z \models s$ and the cone of $z$ is finite, choose an $s$-point $y$ in the cone of $z$ whose coordinate $(Y_0, H_0)$ is minimal under componentwise inclusion. By the boxed implication in~\eqref{eq:two-detector}, $y$ sees an $(s \land q)$-point $y_1$ and an $(s \land \neg q)$-point $y_0$. By transitivity both lie in the cone of $z$, so minimality forces both to have coordinate $(Y_0, H_0)$. Because $y_0 \neq y_1$, the coordinate $(Y_0, H_0)$ must be a duplicated active singleton $(\{u\}, \{u\})$ for some $u \in S$, and $y_0, y_1$ exhaust its two copies. Its endpoint $e_u = (\{u\}, \varnothing)$ has strictly smaller coordinate and lies in the cone of $z$, hence falsifies $s$ by minimality. Thus $u \in M_{s,q}$ is seen by $z$.
+
+Conversely, the cone of either active copy of $u \in M_{s,q}$ consists of its two active copies and $e_u$. Since $e_u \not\models s$, every $s$-point in this cone is one of the two active copies, which sees both an $(s \land q)$-copy and an $(s \land \neg q)$-copy. Hence both active copies satisfy $\delta_2(s,q)$.
+\end{proof}
+
+\subsection{Describing the fibers of a bounded morphism}\label{sec:fibers}
+
+Fix a target frame $F(X, T)$ and let $N$ be any model on a source frame $F(U, S)$. Choose a propositional partition $(A_i)_{i \in X}$ in fresh sentence letters disjoint from $\{s, q\}$: that is, each $A_i$ is a propositionally satisfiable formula, $A_i \land A_j$ is unsatisfiable for $i \neq j$, and $\bigvee_{i \in X} A_i$ is a tautology (obtained by grouping rows of a finite truth table).
+
+Color each source vertex $u \in U$ by the unique $c(u) \in X$ such that $N, e_u \models A_{c(u)}$. For each $i \in X$, define
+\[
+P_i = \Diamond\Box A_i, \qquad D_i = P_i \land \bigwedge_{\mathclap{j \in X \setminus \{i\}}} \neg P_j,
+\]
+and for each $i \in T$, define
+\[
+Q_i = \Diamond\bigl(D_i \land \delta_2(s,q)\bigr).
+\]
+At any source point $z$, let $I(z) = \{i \in X : N, z \models P_i\}$ and $J(z) = \{i \in T : N, z \models Q_i\}$. Both sets depend only on the coordinate $(Y, H)$ of $z$: writing $c[E]$ for the image of $E \subseteq U$ under $c$, we have
+\begin{equation}
+I(Y, H) = c[Y], \qquad J(Y, H) = c[H \cap M_{s,q}] \cap T. \tag{P}\label{eq:P}
+\end{equation}
+Indeed, any accessible endpoint $e_u$ of color $i$ satisfies $\Box A_i$ and witnesses $P_i$; conversely, any accessible witness to $\Box A_i$ sees an endpoint of color $i$, giving $I(Y,H) = c[Y]$. For the second identity, if $z$ sees a point $y$ satisfying $D_i \land \delta_2(s,q)$, then by Lemma~\ref{lem:detect}, $y$ sees a marked active singleton $(\{u\},\{u\})$ with $u \in M_{s,q}$; transitivity gives $u \in H$, while $y \models D_i$ forces the endpoint color $c(u)$ to equal $i$. Conversely, if $i \in c[H \cap M_{s,q}] \cap T$, choose $u \in H \cap M_{s,q}$ with $c(u) = i$; either active copy of $u$ is accessible from $z$, has $e_u$ as its sole accessible endpoint (hence satisfies $D_i$), and satisfies $\delta_2(s,q)$ by Lemma~\ref{lem:detect}.
+
+Since $Y \neq \varnothing$ and $H \subseteq Y$, \eqref{eq:P} guarantees $\varnothing \neq I(Y,H) \subseteq X$ and $J(Y,H) \subseteq I(Y,H) \cap T$, so $(I(Y,H), J(Y,H))$ is a valid coordinate of $F(X, T)$. Number the two copies of each duplicated singleton in $F(X, T)$ by $0$ and $1$, and define $f : F(U, S) \to F(X, T)$ by sending $z$ to the point at $(I(z), J(z))$, selecting copy~$1$ if $N, z \models q$ and copy~$0$ otherwise whenever $(I(z), J(z))$ is duplicated.
+
+\begin{lemma}\label{lem:morph}
+The map $f : F(U, S) \to F(X, T)$ is a bounded morphism.
+\end{lemma}
+
+\begin{proof}
+Shrinking $(Y, H)$ can only shrink $c[Y]$ and $c[H \cap M_{s,q}] \cap T$ in~\eqref{eq:P}, establishing the forth condition. For the back condition, let $z$ have coordinate $(Y, H)$ and let $t$ be any point of $F(X, T)$ at coordinate $(Z, K)$ accessible from $f(z)$. Then $\varnothing \neq Z \subseteq I(Y,H)$ and $K \subseteq J(Y,H)$. By~\eqref{eq:P}, for each $i \in K$ we may pick $u_i \in H \cap M_{s,q}$ with $c(u_i) = i$, and for each $i \in Z \setminus K$ we may pick $u_i \in Y$ with $c(u_i) = i$. Distinct colors yield distinct vertices, and the coordinate
+\[
+(Y', H') = \bigl(\{u_i : i \in Z\},\ \{u_i : i \in K\}\bigr)
+\]
+is accessible from $z$. By~\eqref{eq:P}, its image coordinate is $(c[Y'], c[H' \cap M_{s,q}] \cap T) = (Z, K)$, since every vertex in $H'$ is a marked representative of a color in $K \subseteq T$. If $t$ is a specified copy at a duplicated singleton $(Z, K) = (\{i\}, \{i\})$, then $u_i \in M_{s,q}$ has an active copy of each $q$-value, so choosing the copy whose $q$-value matches the label of $t$ gives a successor of $z$ mapped to $t$.
+\end{proof}
+
+Moreover, every target point $t$ at coordinate $(Z, K)$ has a modal \emph{fiber formula} $\chi_t$ picking out $f^{-1}(t)$: let $\chi_t$ be the conjunction of $P_i$ ($i \in Z$), $\neg P_i$ ($i \in X \setminus Z$), $Q_i$ ($i \in K$), and $\neg Q_i$ ($i \in T \setminus K$), together with $q$ (for copy~$1$) or $\neg q$ (for copy~$0$) if $(Z, K)$ is duplicated. Directly from the definition of $f$, we have $N, z \models \chi_t \iff f(z) = t$ for every $z \in F(U, S)$.
+
+\subsection{Proof of Theorem~\ref{thm:main} and the depth-three witness bound}\label{sec:mainproof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Section~\ref{sec:frames}, it remains to verify~\eqref{eq:M} for $w_a$. If $B \in L$, then $\sigma B \in L$ for every $\sigma \in \Sub$, so Lemma~\ref{lem:true} yields $w_a(\sigma B) = 1$.
+
+Conversely, suppose $B \notin L$. Restrict a countermodel to $B$ to the cone of a falsifying point $t_0$, obtaining a target model $M$ on $F(X, T)$ whose root $t_0$ lies at $(X, T)$. Choose the partition letters for $(A_i)_{i \in X}$ and the distinct letters $s, q$ all pairwise disjoint and disjoint from the letters occurring in $B$. If $(X, T)$ is duplicated, label the two copies so that $t_0$ receives the label $a(q) \in \{0,1\}$. Define $\sigma \in \Sub$ by setting
+\[
+\sigma(p) = \bigvee_{\mathclap{\{t :\, M, t \models p\}}} \chi_t
+\]
+for each letter $p$ occurring in $B$ (with the empty disjunction equal to $\bot$), and $\sigma(p) = p$ otherwise.
+
+For any source model $N$ on any frame $F(U, S)$, induction on subformulas $C$ of $B$ shows that
+\[
+N, z \models \sigma C \iff M, f(z) \models C \qquad \text{for every } z \in F(U, S).
+\]
+The atomic case holds because $N, z \models \chi_t \iff f(z) = t$, the Boolean steps are immediate, and the $\Box$ step follows from Lemma~\ref{lem:morph}. Since $M, t_0 \not\models B$, it follows that $N, z \models \chi_{t_0} \to \neg\sigma B$ for every $N$ and $z$, so $\chi_{t_0} \to \neg\sigma B \in L$.
+
+We next check directly from~\eqref{eq:L} that $w_a(\chi_{t_0}) = 1$. For each $i \in X$, a one-point model satisfying $A_i$ satisfies $\Box A_i$, so $w_a(P_i) = 1$. For each $i \in T$, consider the three-point frame $F(\{x\},\{x\})$ of Figure~\ref{fig:cone}; since the partition letters are disjoint from $\{s, q\}$, we may give $e_x$ color $i$ with $s$ false there, make $s$ true on both active copies, and give $q$ opposite values on the two copies. Then either active copy satisfies $D_i \land \delta_2(s,q)$, so $w_a(Q_i) = 1$. Because $t_0$ has top coordinate $(X, T)$, $\chi_{t_0}$ requires every $P_i$ ($i \in X$) and $Q_i$ ($i \in T$) positively, and by our copy-labeling convention its literal for $q$ (if $(X, T)$ is duplicated) matches $a(q)$. Thus every conjunct of $\chi_{t_0}$ holds under $w_a$, giving $w_a(\chi_{t_0}) = 1$. Applying Lemma~\ref{lem:true} to $\chi_{t_0} \to \neg\sigma B \in L$ yields $w_a(\sigma B) = 0$.
+
+Therefore $w_a$ satisfies~\eqref{eq:M}, completing the proof.
+\end{proof}
+
+Counting modal depths in the proof above yields a uniform bound on witnessing substitutions for possibilities in $w_a$.
+
+\begin{corollary}[Depth of witnesses]\label{cor:depth}
+For every atomic assignment $a$ and every formula $C \in \Lang$, if $w_a(\Diamond C) = 1$, then there is a substitution $\sigma \in \Sub$ of depth at most three such that $w_a(\sigma C) = 1$.
+\end{corollary}
+
+\begin{proof}
+By~\eqref{eq:L}, $w_a(\Diamond C) = 1$ implies $\neg C \notin L$. Applying the construction in the proof of Theorem~\ref{thm:main} to $B = \neg C$ produces $\sigma \in \Sub$ with $w_a(\sigma\neg C) = 0$, hence $w_a(\sigma C) = 1$. Since each $A_i$ is purely propositional,
+\[
+d(P_i) = 2, \qquad d(D_i) \leq 2, \qquad d(\delta_2(s,q)) = 2, \qquad d(Q_i) = 3.
+\]
+The fiber formulas $\chi_t$ and the disjunctions $\sigma(p)$ add only Boolean connectives, so $d(\sigma(p)) \leq 3$ for every $p \in \Prop$.
+\end{proof}
+
+\section{The infinite hierarchy, sharp witness depth, and the Grzegorczyk dichotomy}\label{sec:hierarchy}
+
+\subsection{An infinite chain of boxed theories and its limit}\label{sec:chain}
+
+For each integer $k \geq 1$, let $\calF_k$ be the class of finite frames having the coordinates and accessibility relation of $F(X, T)$ in which each active singleton $(\{x\}, \{x\})$ ($x \in T$) has between $1$ and $k$ mutually accessible copies, where the multiplicity may vary from vertex to vertex. Let $\calF_\omega = \bigcup_{k \geq 1} \calF_k$, and write $L_k$ for the modal logic of $\calF_k$ for $k = 1, 2, \dots, \omega$.
+
+\begin{theorem}[Cluster hierarchy]\label{thm:hierarchy}
+For every atomic assignment $a$ and every $k \in \{1, 2, \dots, \omega\}$, the valuation $w_a^k = v_{L_k, a}$ is a McKinsey valuation extending $a$. Every true possibility in $w_a^k$ has a witnessing substitution of depth at most three (and at most two when $k = 1$). The boxed theories satisfy
+\[
+  \Med = L_1 \supsetneq L_2 = L \supsetneq L_3 \supsetneq \cdots,
+  \qquad L_\omega = \bigcap_{k \geq 1} L_k \subsetneq L_n
+  \quad\text{for every finite } n \geq 1.
+\]
+\end{theorem}
+
+\begin{proof}
+First, for any finite $k \geq 1$, the frames in $\calF_k$ with \emph{exactly} $k$ copies at every active singleton already determine $L_k$: mapping $k$ copies at each $(\{x\}, \{x\})$ surjectively onto $c_x \leq k$ copies and fixing all other points is a surjective bounded morphism because accessibility depends only on coordinates. In particular, $L_2 = L$.
+
+To identify $L_1$, consider any frame in $\calF_1$ on $(X, T)$ (where no coordinate is duplicated). Replace each $x \in T$ by two tokens $(x, 0), (x, 1)$ and each $x \in X \setminus T$ by one token $(x, 0)$. From the finite Medvedev frame on this token set, map each nonempty token set $U$ to $(Y(U), H(U))$, where $Y(U)$ is the set of vertices with at least one token in $U$ and $H(U)$ is the set of active vertices with both tokens in $U$. Shrinking $U$ shrinks both coordinates (forth), and given a successor coordinate $(Z, K)$ of $(Y(U), H(U))$, retaining both tokens for each $x \in K$ and one available token for each $x \in Z \setminus K$ yields a nonempty subset $U' \subseteq U$ mapping to $(Z, K)$ (back and surjectivity). Hence $\Med \subseteq L_1$, while the passive frames ($T = \varnothing$) give $L_1 \subseteq \Med$.
+
+Next, for each integer $m \geq 2$, choose a propositional partition $(B_0, \dots, B_{m-1}, B_*)$ in fresh letters, put $S = \bigvee_{j < m} B_j$, and define the depth-two formula
+\begin{equation}
+  \delta_m = S \land \Box\Bigl(S \to \bigwedge_{j < m} \Diamond B_j\Bigr).
+  \label{eq:cycle-detector}
+\end{equation}
+In any model on a frame in $\calF_\omega$, call an active vertex $u$ \emph{marked} if its active copies realize every $B_j$ ($j < m$) and $e_u$ realizes $B_*$. If $z \models \delta_m$, an $S$-point $y$ in the cone of $z$ with minimal coordinate $(Y_0, H_0)$ must see successors realizing $B_0, \dots, B_{m-1}$, all forced by minimality to lie at $(Y_0, H_0)$; pairwise incompatibility makes them distinct, so $(Y_0, H_0)$ is an active singleton $(\{u\}, \{u\})$ of multiplicity at least $m$ whose endpoint $e_u$ falsifies $S$ and realizes $B_*$. Conversely, at any marked vertex $u$, every active copy realizing some $B_j$ ($j < m$) satisfies $\delta_m$. Thus $\neg\delta_m \in L_{m-1} \setminus L_m$ for all $m \geq 2$, giving $L_m \subsetneq L_{m-1}$, $L_\omega = \bigcap_{k \geq 1} L_k$, and $\neg\delta_{n+1} \in L_n \setminus L_\omega$ for every finite $n \geq 1$.
+
+Finally, fix $k \in \{2, 3, \dots, \omega\}$ and write $w = w_a^k$. Retaining each active vertex's multiplicity beneath $r_0$ keeps the amalgamated frame of Lemma~\ref{lem:true} inside $\calF_k$, giving $w(E) = 1$ for all $E \in L_k$. Conversely, for $B \notin L_k$, restrict a countermodel to a falsifying cone and lift via the coordinatewise surjection above to a target model $M$ on a frame in $\calF_k$ with root $t_0$ at $(X, T)$ and uniform active multiplicity $m$ (taking $m = k$ for finite $k$, and $m$ to be the maximum of $2$ and all target multiplicities for $k = \omega$). Choose disjoint fresh partitions $(A_i)_{i \in X}$ and $(B_0, \dots, B_{m-1}, B_*)$ disjoint from $B$, and replace $\delta_2(s, q)$ in Section~\ref{sec:fibers} by $\delta_m$, setting $Q_i = \Diamond(D_i \land \delta_m)$ ($i \in T$). For any source model $N$ on a frame in $\calF_k$, define $f$ from the underlying frame of $N$ to that of $M$ and the fiber formulas $\chi_t$ exactly as in Section~\ref{sec:fibers}, using $B_j$ ($0 < j < m$) for copy~$j$ and $B_0 \lor B_*$ for copy~$0$ at duplicated singletons (numbering $(X, T)$ when duplicated so that $t_0$ receives the index of the cell true under $a$, counting $B_*$ as $0$). Because $(B_0, \dots, B_{m-1}, B_*)$ is a partition and every marked active singleton realizes $B_0, \dots, B_{m-1}$, the proofs of Lemma~\ref{lem:morph}, Theorem~\ref{thm:main}, and Corollary~\ref{cor:depth} carry over verbatim (with $w(Q_i) = 1$ witnessed by a marked $m$-copy active singleton in $\calF_k$), yielding $\sigma \in \Sub$ of depth at most three with $w(\sigma B) = 0$. For $k = 1$, taking $T = \varnothing$ uses only $P_i$, giving depth at most two.
+\end{proof}
+
+Call a set $\Gamma \subseteq \Lang$ an \emph{attainable boxed theory} if $\Gamma = \Delta_v$ for some McKinsey valuation $v$. Following Bevan (2025), define the \emph{meta-logic} operator on $\Gamma \subseteq \Lang$ by
+\[
+  \calM(\Gamma) = \{A \in \Lang : v_{\Gamma, a}(\sigma A) = 1 \text{ for every atomic assignment } a \text{ and every } \sigma \in \Sub\}.
+\]
+As shown by Bevan (2025, Proposition~7 and Theorem~3), every attainable boxed theory is a normal modal logic, and for any normal $\Gamma$ and atomic assignments $a, b$, the involution $h \in \Sub$ negating precisely the letters on which $a$ and $b$ differ satisfies $v_{\Gamma, b}(A) = v_{\Gamma, a}(hA)$ for all $A \in \Lang$. Consequently, the set of boxed theories of McKinsey extensions of $a$ does not depend on $a$ and coincides with the set of fixed points $\{\Gamma \subseteq \Lang : \calM(\Gamma) = \Gamma\}$, each fixed point $\Gamma$ determining a unique McKinsey extension $v_{\Gamma, a}$ of $a$.
+
+\begin{corollary}[Infinitely many fixed points]\label{cor:fixed}
+The logics $\Med = L_1, L_2, L_3, \dots$ and $L_\omega$ are distinct fixed points of $\calM$, and every atomic assignment has a countably infinite family of distinct McKinsey extensions.
+\end{corollary}
+
+\subsection{Sharpness of witness depth}\label{sec:sharp}
+
+Bacon and Fine (2024, Conjecture~4.5.15) conjectured that in every McKinsey valuation, every true possibility has a witnessing substitution of modal depth at most two. We show that all McKinsey extensions of a given assignment agree up to modal depth two, so depth two fails to witness $\Diamond\neg G(p)$ in \emph{every} McKinsey valuation omitting $G(p)$, whereas a single explicit substitution of depth three tests $\Box G(p)$ across all extensions of $a$.
+
+\begin{theorem}[Sharpness of the witness bound]\label{thm:sharp}
+Let $v$ be any McKinsey valuation extending an atomic assignment $a$. Then:
+\begin{enumerate}[label=(\arabic*), leftmargin=2.2em]
+\item For all $A \in \Lang$ with $d(A) \leq 1$, $A \in \Delta_v \iff A \in \Med$; consequently, $v(B) = u_a(B)$ for all $B \in \Lang$ with $d(B) \leq 2$.
+\item If $v(\Box G(p)) = 0$, then $v(\Diamond\neg G(p)) = 1$, yet $v(G(B)) = 1$ for every formula $B \in \Lang$ with $d(B) \leq 2$.
+\item Letting $r \in \{p, \neg p\}$ be the literal false under $a$, $s \in \Prop \setminus \{p\}$, and $\Phi_3 = \Box\neg\delta_2(s, r) \lor r$ (so $d(\Phi_3) = 3$), we have $v(G(\Phi_3)) = v(\Box G(p))$.
+\end{enumerate}
+In particular, condition~\eqref{eq:M} fails to define $\Box$ implicitly from $a$ starting at modal depth three, and three is the optimal uniform witness-depth bound for every $w_a^k$ with $2 \leq k \leq \omega$, refuting Bacon and Fine's Conjecture~4.5.15.
+\end{theorem}
+
+\begin{proof}
+We first show that every formula $A \in \Med$ of depth at most one is valid on all reflexive frames. Fix a reflexive Kripke model $(W, R, V)$ and a point $x \in W$. Let $S$ be the finite set of atomic truth assignments (restricted to the finitely many letters occurring in $A$) realized at points accessible from $x$; reflexivity ensures that the assignment $r_x$ at $x$ belongs to $S$. On the finite Medvedev frame on $X = S \cup \{*\}$ ($*$ fresh), assign each singleton $\{r\}$ ($r \in S$) the row $r$, and assign every other world (including $\{*\}$ and the root $X$) the row $r_x$. Since $d(A) \leq 1$, every boxed subformula of $A$ has non-modal body, so truth at the root $X$ agrees with truth at $x$ on all subformulas of $A$. Because $A \in \Med$, $A$ holds at $X$, and hence at $x$.
+
+Every McKinsey valuation $v$ induces a canonical reflexive transitive Kripke model $M_v = (\Sub, \leq, V_v)$ on substitutions: set $\sigma \leq \tau$ iff $\tau = \rho \circ \sigma$ for some $\rho \in \Sub$, and put $M_v, \sigma \models p \iff v(\sigma p) = 1$. Reflexivity follows from $\mathrm{id} \in \Sub$ and transitivity from associativity of composition. Structural induction shows that $M_v, \sigma \models C \iff v(\sigma C) = 1$ for all $C \in \Lang$ and $\sigma \in \Sub$: in the $\Box$ step,
+\[
+M_v, \sigma \models \Box C \iff \forall \rho \in \Sub,\ v((\rho \circ \sigma) C) = 1 \iff v(\Box(\sigma C)) = 1 \iff v(\sigma(\Box C)) = 1,
+\]
+using~\eqref{eq:M} applied to $\sigma C$. By the first paragraph, every depth-one $A \in \Med$ holds throughout the reflexive model $M_v$, so $A \in \Delta_v$ by~\eqref{eq:M}. Combined with Bacon and Fine's upper bound $\Delta_v \subseteq \Med$, this yields $A \in \Delta_v \iff A \in \Med$ whenever $d(A) \leq 1$. For $d(B) \leq 2$, each outermost boxed subformula $\Box C$ has $d(C) \leq 1$, so $v(\Box C) = u_a(\Box C)$ and hence $v(B) = u_a(B)$, proving~(1).
+
+For~(2), write $\theta(B) = \Box(B \to \Box B) \to B$, so $G(B) = \Box\theta(B) \to B$. If $d(B) \leq 2$ and $v(G(B)) = 0$, then $v(\Box\theta(B)) = 1$ and $v(B) = 0$, so $\theta(B) \in \Delta_v \subseteq \Med$ and $u_a(\Box\theta(B)) = 1$; since $G(B) \in \Med$, \eqref{eq:M} gives $u_a(G(B)) = 1$ and $u_a(B) = 1$, contradicting~(1). Thus no substitution $\sigma$ of depth at most two can falsify $G(p)$ when $v(\Box G(p)) = 0$, while Theorem~\ref{thm:hierarchy} supplies depth-three witnesses across $w_a^k$ ($2 \leq k \leq \omega$).
+
+For~(3), we first verify that $\theta(\Phi_3)$ is valid on every reflexive transitive frame. If a point $x$ falsifies $\Phi_3$, then $x$ sees a point $y \models \delta_2(s, r)$. By reflexivity and the boxed implication in~\eqref{eq:two-detector}, $y$ sees an $(s \land r)$-point $z$, which in turn sees an $(s \land \neg r)$-point $t$. By transitivity, $t$ inherits the boxed implication from $y$, so $t \models \delta_2(s, r)$; reflexivity gives $t \not\models \Box\neg\delta_2(s, r)$, and since $t \not\models r$, we have $t \not\models \Phi_3$, whereas $z \models r$ gives $z \models \Phi_3$. Thus $z \not\models \Phi_3 \to \Box\Phi_3$, and since $x$ sees $z$ by transitivity, $x \models \theta(\Phi_3)$. Validity on $M_v$ yields $v(\Box\theta(\Phi_3)) = 1$; since $v(r) = 0$, we get $v(G(\Phi_3)) = v(\Phi_3) = v(\Box\neg\delta_2(s, r))$. Now $v(\Box G(p)) = 1$ implies $v(G(\Phi_3)) = 1$ directly by~\eqref{eq:M}. Conversely, suppose $v(G(\Phi_3)) = 1$, so $\neg\delta_2(s, r) \in \Delta_v$. On every reflexive transitive frame, $\neg G(r) \to \delta_2(\neg\Box r, r)$ is valid: at a point $x$ falsifying $G(r)$, we have $x \models \neg\Box r \land \Box\theta(r)$, and any successor $w \models \neg\Box r$ of $x$ sees an $r$-false point $y$, which by $y \models \theta(r)$ sees an $r$-true point $z$ that in turn sees an $r$-false point $u$; both $y$ and $z$ see an $r$-false point ($y$ and $u$, respectively), witnessing $\Diamond(\neg\Box r \land \neg r)$ and $\Diamond(\neg\Box r \land r)$ at $w$. Substituting $\neg\Box r$ for $s$ in $\neg\delta_2(s, r) \in \Delta_v$ gives $\neg\delta_2(\neg\Box r, r) \in \Delta_v$, whence $G(r) \in \Delta_v$. Since double negation preserves truth at every world of $M_v$, $G(\neg p) \in \Delta_v \iff G(p) \in \Delta_v$, giving $v(\Box G(p)) = 1$.
+\end{proof}
+
+\subsection{The greatest non-Grzegorczyk attainable theory}\label{sec:uniform}
+
+If $G(p) \notin \Delta_v$, Theorem~\ref{thm:sharp}(3) gives formulas $g,q$ for which $v(\delta_2(g,q))=1$. We use this pair to construct a bounded morphism from the canonical substitution frame of $v$ onto each finite active-singleton frame. Consequently, $L_2$ is not merely an example of a non-Grzegorczyk fixed point of $\calM$, but the \emph{greatest} one.
+
+\begin{proposition}[Greatest non-Grzegorczyk attainable theory]\label{prop:nongrz}
+For every McKinsey valuation $v$ and any sentence letter $p$, we have $\Delta_v \subseteq L_2$ if and only if $G(p) \notin \Delta_v$. Consequently, every attainable boxed theory either contains $G(p)$ or is included in $L_2$, and $L_2$ is the greatest attainable boxed theory omitting $G(p)$.
+\end{proposition}
+
+\begin{proof}
+If $\Delta_v \subseteq L_2$, then $G(p) \notin \Delta_v$ because $G(p) \notin L = L_2$. Conversely, suppose $v$ is a McKinsey valuation with $G(p) \notin \Delta_v$, and let $a = v|_{\Prop}$.
+
+We first record a modality-erasing characterization of $\Diamond\Box$ that will also be used in Section~\ref{sec:companions}. For any atomic assignment $b$, let $\row_b : \Lang \to \{0,1\}$ evaluate formulas by classical Boolean clauses on $b$ while erasing every modality ($\row_b(\Box D) = \row_b(D)$), and let $\kappa_b \in \Sub$ map each letter $x$ to $\top$ if $b(x) = 1$ and $\bot$ if $b(x) = 0$. Because $\kappa_b E$ contains no sentence letters, every substitution fixes $\kappa_b E$, so~\eqref{eq:M} gives $v(\Box\kappa_b E) = v(\kappa_b E)$, and induction on $E$ yields $v(\kappa_b E) = \row_b(E)$. Note also that $\row_b(\tau E) = \row_{b'}(E)$ where $b'(x) = \row_b(\tau x)$. For any $E \in \Lang$, we claim
+\begin{equation}
+  v(\Diamond\Box E) = 1 \iff \text{there exists an atomic assignment } b \text{ with } \row_b(E) = 1.
+  \label{eq:diabox-row}
+\end{equation}
+Indeed, if $v(\Diamond\Box E) = 1$, then~\eqref{eq:M} gives $\tau \in \Sub$ with $v(\Box\tau E) = 1$; applying $\kappa_{b_0}$ (where $b_0 \equiv 0$) gives $1 = v(\kappa_{b_0}\tau E) = \row_{b_0}(\tau E) = \row_b(E)$ for $b(x) = \row_{b_0}(\tau x)$. Conversely, if $\row_b(E) = 1$, then $v(\Box\kappa_b E) = v(\kappa_b E) = \row_b(E) = 1$, witnessing $v(\Diamond\Box E) = 1$.
+
+Now let $B \notin L_2$; we show $B \notin \Delta_v$. Restrict a countermodel to $B$ to the cone of a falsifying point $t_0$, obtaining a model $M$ on $F(X, T)$ with root $t_0$ at $(X, T)$. By Theorem~\ref{thm:sharp}(3), $v(G(\Phi_3)) = v(\Box G(p)) = 0$, which forces $v(\Phi_3) = 0$ and hence $v(\Box\neg\delta_2(s, r)) = 0$. By~\eqref{eq:M}, some substitution produces formulas $g_0, q_0 \in \Lang$ with $v(\delta_2(g_0, q_0)) = 1$.
+
+Enumerate $\Prop = \{p_0, p_1, \dots\}$. Choose a propositional partition $(A_i)_{i \in X}$ using only letters among $\{p_0, \dots, p_{N-1}\}$ ($N \geq 1$), and for any $E \in \Lang$ write $E^{\uparrow}$ for the result of shifting every letter $p_k \mapsto p_{N+k}$. Put $g = g_0^{\uparrow}$ and $q = q_0^{\uparrow}$, and work in the canonical substitution model $M_v = (\Sub, \leq, V_v)$ from Theorem~\ref{thm:sharp}, where $\xi \leq \eta$ iff $\eta = \rho \circ \xi$ and $M_v, \xi \models E \iff v(\xi E) = 1$. For each $i \in X$, define $P_i = \Diamond\Box A_i$ and the \emph{pure-color} formula $\Pi_i = \neg\Diamond\Box\neg A_i$; for each $i \in T$, put $Q_i = \Diamond(\Pi_i \land \delta_2(g, q))$. By~\eqref{eq:diabox-row}, $M_v, \xi \models P_i$ iff $\row_b(\xi A_i) = 1$ for some $b$, while $M_v, \xi \models \Pi_i$ iff $\row_b(\xi A_i) = 1$ for \emph{every} $b$ (so $\Pi_i$ persists to all successors $\rho \circ \xi$ in $M_v$).
+
+Map each $\xi \in \Sub$ to $f(\xi) \in F(X, T)$ at coordinate $(I(\xi), J(\xi))$, where $I(\xi) = \{i \in X : M_v, \xi \models P_i\}$ and $J(\xi) = \{i \in T : M_v, \xi \models Q_i\}$, selecting copy~$1$ iff $M_v, \xi \models q$ when $(I(\xi), J(\xi))$ is duplicated. Evaluating $\xi A_i$ on any assignment $b$ shows $I(\xi) \neq \varnothing$, and any witness $\eta \geq \xi$ to $Q_i$ satisfies $\Pi_i$, forcing $I(\eta) = \{i\} \subseteq I(\xi)$ and $J(\xi) \subseteq I(\xi) \cap T$. Because $P_i$ and $Q_i$ begin with $\Diamond$, transitivity of $\leq$ immediately gives the forth condition ($\xi \leq \eta \Rightarrow f(\xi) R f(\eta)$). Moreover, at $\mathrm{id} \in \Sub$, satisfiability of each $A_i$ by an assignment $b_i$ gives $I(\mathrm{id}) = X$; defining $\pi_i \in \Sub$ to agree with $\kappa_{b_i}$ on $\{p_0, \dots, p_{N-1}\}$ and to send $p_{N+k} \mapsto p_k$ ($k \geq 0$) makes $\pi_i A_i$ a variable-free tautology (so $M_v, \pi_i \models \Pi_i$) while $\pi_i(E^{\uparrow}) = E$ gives $\pi_i\delta_2(g, q) = \delta_2(g_0, q_0)$ and hence $M_v, \pi_i \models \delta_2(g, q)$. Thus $f(\mathrm{id})$ lies at the top coordinate $(X, T)$ and therefore sees $t_0$.
+
+For the back condition, let $f(\xi)$ see a target point $t$ at $(Z, K)$. If $(Z, K) = (\{i\}, \{i\})$ is duplicated ($i \in T$), then $i \in J(\xi)$ yields $\eta \geq \xi$ satisfying $\Pi_i \land \delta_2(g, q)$. By reflexivity and the boxed implication in $\delta_2(g, q)$, $\eta$ sees both a $(g \land q)$-successor and a $(g \land \neg q)$-successor; both inherit $\Pi_i$ and $\delta_2(g, q)$, so both have coordinate $(\{i\}, \{i\})$ and one maps to $t$. Now suppose $(Z, K)$ is not duplicated. Choose a propositional partition $(B_i)_{i \in Z}$ on $\{p_0, \dots, p_{N-1}\}$ (possible since $|Z| \leq |X| \leq 2^N$, taking $B_i = \top$ if $|Z| = 1$), with pure-color formulas $\tilde{\Pi}_i = \neg\Diamond\Box\neg B_i$ and selector substitutions $\tilde{\pi}_i$ satisfying $M_v, \tilde{\pi}_i \models \tilde{\Pi}_i$ and $\tilde{\pi}_i(E^{\uparrow}) = E$. For each $i \in K$, choose $\rho_i \in \Sub$ so that $\eta_i = \rho_i \circ \xi$ satisfies $\Pi_i \land \delta_2(g, q)$. For each $i \in Z \setminus K$, choose $b_i$ with $\row_{b_i}(\xi A_i) = 1$ and set $\rho_i = \kappa_{b_i}$, so every $\eta_i(x) = \kappa_{b_i}(\xi(x))$ ($x \in \Prop$) is variable-free: then $M_v, \eta_i \models \Pi_i$, whereas every successor $\tau \circ \eta_i$ equals $\eta_i$ itself and therefore cannot witness both $g \land q$ and $g \land \neg q$ in $\delta_2(g, q)$. Combine these arms into $\beta \in \Sub$ by setting
+\[
+  \beta(x) = \bigvee_{i \in Z} \bigl(\tilde{\Pi}_i \land (\rho_i(x))^{\uparrow}\bigr).
+\]
+Whenever $M_v, \tau \models \tilde{\Pi}_i$ ($i \in Z$), every successor $\omega \circ \tau$ also satisfies $\tilde{\Pi}_i$ and falsifies $\tilde{\Pi}_j$ for $j \neq i$, so $(\omega \circ \tau)(\beta(x))$ agrees under $v$ with $(\omega \circ \tau^{\downarrow})(\rho_i(x))$, where $\tau^{\downarrow}(p_k) = \tau(p_{N+k})$. Structural induction on $F \in \Lang$ (simultaneously for all $\omega \in \Sub$) therefore gives $M_v, \omega \circ \tau \circ \beta \models F \iff M_v, \omega \circ \tau^{\downarrow} \circ \rho_i \models F$; setting $F = \xi E$ and $\omega = \mathrm{id}$ yields $M_v, \tau \circ \beta \circ \xi \models E \iff M_v, \tau^{\downarrow} \circ \eta_i \models E$. Similarly, for any $\tau \in \Sub$ and assignment $b$, $\row_b(\tau\tilde{\Pi}_j) = \row_b(\tau B_j)$ equals $1$ for a unique $j = i \in Z$, reducing $\row_b((\tau \circ \beta \circ \xi)(A_m))$ to $\row_{b'}(\eta_i A_m)$ (where $b'(p_k) = \row_b(\tau(p_{N+k}))$), which equals $1$ iff $m = i$. Taking $\tau = \mathrm{id}$ gives $I(\beta \circ \xi) \subseteq Z$, while $\tau = \tilde{\pi}_i$ ($\tilde{\pi}_i^{\downarrow} = \mathrm{id}$) gives $Z \subseteq I(\beta \circ \xi)$ and $K \subseteq J(\beta \circ \xi)$. Conversely, any witness $\tau \circ \beta \circ \xi \models \Pi_m \land \delta_2(g, q)$ forces $m \in Z$ and $M_v, \tau \models \tilde{\Pi}_m$, whence $M_v, \tau^{\downarrow} \circ \eta_m \models \delta_2(g, q)$ and $m \in K$. Thus $f(\beta \circ \xi) = t$, proving that $f : (\Sub, \leq) \to F(X, T)$ is a bounded morphism.
+
+Finally, define the fiber formulas $\chi_t$ ($t \in F(X, T)$) from $P_i, Q_i, q$ exactly as in Section~\ref{sec:fibers}, and put $\sigma(x) = \bigvee_{M, t \models x} \chi_t$. Induction along $f$ gives $M_v, \xi \models \sigma C \iff M, f(\xi) \models C$ for every $\xi \in \Sub$ and subformula $C$ of $B$. Applying the back condition to $f(\mathrm{id}) R t_0$ yields $\xi_0 \in \Sub$ with $f(\xi_0) = t_0$, so $v((\xi_0 \circ \sigma) B) = 0$ and $B \notin \Delta_v$. Since $L_2$ is itself attainable by Theorem~\ref{thm:hierarchy}, the remaining claims follow.
+\end{proof}
+
+\section{The intuitionistic fragment and bounds on external validity}\label{sec:companions}
+
+\subsection{The G\"odel--Tarski fragment and collapse under \texorpdfstring{$G(p)$}{G(p)}}\label{sec:godel}
+
+Write $\ML$ for Medvedev's intuitionistic logic of finite problems---the intuitionistic logic of finite Medvedev frames under persistent valuations (valuations in which every letter true at a point remains true at all accessible points). Recall the G\"odel--Tarski translation $t$ from intuitionistic propositional formulas to $\Lang$: $t(p) = \Box p$, $t(\bot) = \bot$, $t(A \to B) = \Box(t(A) \to t(B))$, and $t$ commutes with $\land$ and $\lor$. A normal extension $\Lambda$ of $\Sfour$ is a \emph{modal companion} of an intermediate logic $I$ if $\rho(\Lambda) \coloneqq \{A : t(A) \in \Lambda\} = I$. Shehtman (1990, Corollary~14) showed that $\ML$ has continuum many modal companions; the companions identified below are realized as boxed theories of McKinsey valuations.
+
+\begin{proposition}\label{prop:companion}
+For every intuitionistic formula $A$ and every $J \in \{L_1, L_2, \dots, L_\omega\}$,
+\[
+  t(A) \in J \quad\Longleftrightarrow\quad A \in \ML.
+\]
+That is, every logic $J$ in the hierarchy is a modal companion of $\ML$.
+\end{proposition}
+
+\begin{proof}
+On any reflexive transitive frame with a modal valuation $V$, defining $V'(p) = \{z : z \models \Box p\}$ produces a persistent valuation, and induction on $A$ shows that $A$ is intuitionistically forced under $V'$ iff $t(A)$ is modally satisfied under $V$. Every persistent valuation $V'$ arises in this way by taking $V = V'$, since reflexivity and persistence make $p$ and $\Box p$ coincide.
+
+In any frame of $\calF_\omega$, mutually accessible copies at an active singleton satisfy the same persistent letters. Every persistent valuation therefore descends to the coordinate poset $Q(X, T)$ of pairs $(Y, H)$, and intuitionistic forcing descends with it because accessibility depends only on coordinates. By the two-token construction in the proof of Theorem~\ref{thm:hierarchy}, $Q(X, T)$ is a bounded morphic image of an ordinary finite Medvedev frame. Pulling back a persistent valuation along this bounded morphism preserves and reflects intuitionistic forcing. Thus any intuitionistic countermodel on a frame in $\calF_\omega$ yields one on a finite Medvedev frame, giving $A \in \ML \Rightarrow t(A) \in L_\omega \subseteq J$. The converse follows from $J \subseteq \Med$ and the fact that $F(X, \varnothing)$ ranges over all finite Medvedev frames.
+\end{proof}
+
+In fact, let $\sigma_{\Box} \in \Sub$ map every sentence letter $p \in \Prop$ to $\Box p$. On any reflexive transitive model, structural induction shows that $z \models \sigma_{\Box} A$ iff $z$ satisfies $A$ under the persistent modal valuation $V'(p) = \{y : y \models \Box p\}$, which descends to $Q(X, T)$ and pulls back along the two-token bounded morphism. All logics $L_1, L_2, \dots, L_\omega$ therefore agree with $\Med$ on the entire boxed-atom fragment $\{\sigma_{\Box} A : A \in \Lang\}$.
+
+\begin{corollary}\label{cor:grzselection}
+For every $J \in \{L_1, L_2, \dots, L_\omega\}$, we have $J + G(p) = \Med$.
+\end{corollary}
+
+\begin{proof}
+Since $J \subseteq J + G(p) \subseteq \Med$ and $\rho$ is monotone, Proposition~\ref{prop:companion} gives $\rho(J + G(p)) = \ML = \rho(\Med)$. Both $J + G(p)$ and $\Med$ are normal extensions of $\Grz = \Sfour + G(p)$. By the Blok--Esakia theorem, $\rho$ restricts to an isomorphism between the lattice of normal extensions of $\Grz$ and the lattice of intermediate logics (Shehtman, 1990, Propositions~7 and~9). Injectivity gives $J + G(p) = \Med$.
+\end{proof}
+
+Together with Proposition~\ref{prop:nongrz}, the Blok--Esakia correspondence organizes the entire space of attainable boxed theories around $G(p)$. Proposition~\ref{prop:nongrz} shows that every attainable theory omitting $G(p)$ is contained in $L_2$. On the other side of the division, whether $G(p)$ alone selects $\Med$ admits an exact intuitionistic reformulation. A logic is \emph{structurally complete} if every admissible single-conclusion inference rule is derivable, and a modal logic $\Gamma$ has the \emph{modal disjunction property} if $\Box A \lor \Box B \in \Gamma$ implies $A \in \Gamma$ or $B \in \Gamma$. By a characterization due to Emil Je\v{r}\'abek (presented in Bevan, 2022, Propositions~8.2.20--21), the attainable boxed theories are precisely the consistent structurally complete normal extensions of $\Sfour$ with the modal disjunction property. Under the Blok--Esakia isomorphism, structural completeness is preserved and reflected (Stronkowski, 2018, Theorem~5.9), as is the disjunction property in its modal and intuitionistic forms (Chagrov and Zakharyaschev, 1997, Theorem~15.8). Consequently, $\rho$ bijects the attainable boxed theories containing $G(p)$ with the consistent structurally complete intermediate logics having the disjunction property, sending $\Med$ to $\ML$. Uniqueness of $\Med$ among attainable extensions of $\Grz$ is therefore equivalent to uniqueness of $\ML$ among consistent structurally complete intermediate logics with the disjunction property---the intermediate-logic case of Friedman's intuitionistic Problem~41 (1975, p.~118), whose substitutional implication clause asserts that $A \to B$ is a theorem iff the rule $A / B$ is admissible. Almeida and Knudstorp (2026, Problem~6.5) list this uniqueness question as open.
+
+\subsection{External validity, \texorpdfstring{$\SfourMp$}{S4M+}, and rule~(R1)}\label{sec:syntactic}
+
+Whereas $\Med$ is the greatest attainable boxed theory, Bacon and Fine's logic of external validity $\ValM = \bigcap_{v\text{ McKinsey}} \Delta_v$ from Section~\ref{sec:intro} records the formulas necessary across all McKinsey valuations. By Bevan's fixed-point characterization in Section~\ref{sec:chain}, $\ValM$ is itself attainable---equivalently, $\calM$ has a least fixed point---if and only if $\calM(\ValM) = \ValM$.
+
+Let $\SfourM$ be $\Sfour$ augmented by the McKinsey axiom $\Box\Diamond p \to \Diamond\Box p$, and let $\SfourMp$ be the normal modal logic obtained from $\SfourM$ by adjoining all instances of Bacon and Fine's \emph{subset principle}.\footnote{Bacon and Fine call this scheme $\mathrm{Sub}$; we avoid that name because $\Sub$ denotes the class of uniform substitutions.} To recall the scheme, fix a finite nonempty set $X$ and a propositional partition $(A_i)_{i \in X}$, and define $P_i = \Diamond\Box A_i$ and $D_i = P_i \land \bigwedge_{j \in X \setminus \{i\}} \neg P_j$ as in Section~\ref{sec:fibers}. Put $D_{\{i\}} = D_i$, and for $Y \subseteq X$ with $|Y| \geq 2$ define recursively
+\[
+  D_Y = \bigwedge_{Z} \Diamond D_Z \,\land\, \Box\Bigl(\bigwedge_{Z} \Diamond D_Z \,\lor\, \bigvee_{Z} D_Z\Bigr),
+\]
+where $Z$ ranges over all nonempty proper subsets of $Y$. The subset principle for $(A_i)_{i \in X}$ is $\bigvee_{\varnothing \neq Y \subseteq X} D_Y$ (Bacon and Fine, 2024, p.~75). Bacon and Fine prove $\SfourMp \subseteq \ValM \subseteq \Med$ (2024, \S4.5.2, Propositions~4.5.10, 4.5.11, and~4.5.13). Using a branching-guarded version of~\eqref{eq:two-detector}, we show that the lower inclusion is strict.
+
+\begin{proposition}\label{prop:lower}
+The inclusion $\SfourMp \subsetneq \ValM$ is strict. Specifically, for distinct sentence letters $p, q$, putting $C = \Diamond\Box p \land \Diamond\Box\neg p$, we have $\neg\delta_2(C, q) \in \ValM \setminus \SfourMp$.
+\end{proposition}
+
+\begin{proof}
+To show $\neg\delta_2(C, q) \in \ValM$, suppose toward a contradiction that some McKinsey valuation $v$ and substitution $\sigma \in \Sub$ satisfy $v(\sigma\delta_2(C, q)) = 1$. Put $p' = \sigma p$, $q' = \sigma q$, and $C' = \Diamond\Box p' \land \Diamond\Box\neg p'$. Then $v(\Diamond\Box p') = v(\Diamond\Box\neg p') = 1$ and $C' \to (\Diamond(C' \land q') \land \Diamond(C' \land \neg q')) \in \Delta_v$. By~\eqref{eq:diabox-row}, there exist atomic assignments $r_0, r_1$ with $\row_{r_0}(p') = 1$ and $\row_{r_1}(p') = 0$. Consider the ordinary Medvedev frame on $\{0, 1\}$, with worlds $\{0, 1\}$, $\{0\}$, and $\{1\}$, and assign $\{0\}$ the valuation $r_0$ and both $\{1\}$ and $\{0, 1\}$ the valuation $r_1$. Since each singleton $\{k\}$ sees only itself, induction shows that $\{k\} \models E \iff \row_{r_k}(E) = 1$ for all $E \in \Lang$. Hence $\{0\} \models \Box p'$ and $\{1\} \models \Box\neg p'$. It follows that $\{0, 1\} \models C'$, whereas neither $\{0\}$ nor $\{1\}$ satisfies $C'$. By Bacon and Fine's upper bound $\Delta_v \subseteq \Med$, the boxed implication $C' \to (\Diamond(C' \land q') \land \Diamond(C' \land \neg q'))$ holds at $\{0, 1\}$, forcing $\{0, 1\}$ to see both a $(C' \land q')$-world and a $(C' \land \neg q')$-world. Since $\{0, 1\}$ is the only world in the model satisfying $C'$, it must satisfy both $q'$ and $\neg q'$, a contradiction. Thus $\neg\delta_2(C, q) \in \ValM$.
+
+To show $\neg\delta_2(C, q) \notin \SfourMp$, consider the four-world frame with two mutually accessible roots $d_0, d_1$, both seeing two terminal endpoints $e_0, e_1$ (each terminal seeing only itself). This frame is reflexive and transitive, and validates the McKinsey axiom: any world $z$ sees some terminal $e_k$, so if $z \models \Box\Diamond A$ then $e_k \models \Diamond A$, whence $e_k \models A$ and $e_k \models \Box A$, giving $z \models \Diamond\Box A$. To verify the subset principle for any partition $(A_i)_{i \in X}$, color $e_0, e_1$ by their unique cells and let $I(z) \subseteq X$ be the set of colors of endpoints seen by $z$. Then $z \models P_i \iff i \in I(z)$. If $|I(z)| = 1$, say $I(z) = \{i\}$, then $z \models D_{\{i\}}$. If $|I(z)| = 2$, say $I(z) = \{i, j\}$ with $i \neq j$, then $z$ is a root seeing endpoints of both colors, so $z \models \Diamond D_{\{i\}} \land \Diamond D_{\{j\}}$, and every successor of $z$ either is a root (satisfying $\Diamond D_{\{i\}} \land \Diamond D_{\{j\}}$) or an endpoint (satisfying $D_{\{i\}} \lor D_{\{j\}}$), giving $z \models D_{I(z)}$. Thus every instance of the subset principle holds on this frame, and since frame validity is closed under normal rules, the frame validates $\SfourMp$.
+
+Finally, let $p$ hold at $e_0$ and fail at $e_1$, and let $q$ hold at $d_0$ and fail at $d_1$. Then $C$ holds precisely at $d_0, d_1$, and both roots see $d_0$ ($C \land q$) and $d_1$ ($C \land \neg q$), so $d_0 \models \delta_2(C, q)$. Therefore $\neg\delta_2(C, q) \notin \SfourMp$.
+\end{proof}
+
+Bacon and Fine also show that $\Med$ is the smallest normal modal logic extending $\SfourMp$ that is closed under an infinitary rule~(R1), inferring a formula $C$ from the premises $\bigl(D_X \land \bigwedge_{\varnothing \neq Z \subseteq X} \bigvee_k \Box(D_Z \to S_k)\bigr) \to C$ over all finite partitions $(A_i)_{i \in X}$, where the $S_k$ range over the complete consistent literal conjunctions in the letters of $C$ and $(A_i)_{i \in X}$ (Bacon and Fine, 2024, pp.~76--77). Because $\SfourMp \subseteq \Delta_v$ for every McKinsey valuation $v$, it follows immediately from Theorem~\ref{thm:main} that no non-Medvedev attainable theory $\Delta_v \subsetneq \Med$ is closed under~(R1). Indeed, across $L_2, L_3, \dots, L_\omega$ the~(R1)-inference with conclusion $G(p)$ fails directly: on any model over $\calF_\omega$, if $G(p)$ fails at $z$, a minimal-coordinate $p$-false point $y$ in the cone of $z$ must see a $p$-true point $u$ at its own active-singleton coordinate $(\{w\}, \{w\})$; both $y$ and $u$ satisfy $D_{\{i\}}$ for the color $i$ of $e_w$ while disagreeing on $p$, falsifying $\bigvee_k \Box(D_{\{i\}} \to S_k)$ at $z$, so every~(R1)-premise for $G(p)$ belongs to $L_\omega$ whereas $G(p) \notin L_2$.
+
+Within the main text, all attainable boxed theories we have constructed lie in the chain $\Med = L_1 \supsetneq L_2 \supsetneq \cdots \supsetneq L_\omega$, yielding $\SfourMp \subsetneq \ValM \subseteq L_\omega$. In Appendix~\ref{app:edge}, we construct an attainable binary-edge logic $\Elogic \subsetneq L_2$ that is incomparable with $L_3, \dots, L_\omega$, showing that attainable theories are not linearly ordered by inclusion, that $\ValM \subsetneq L_\omega$, and that $\Elogic \cap L_\omega$ is not itself attainable.
+
+\section{Open problems}\label{sec:open}
+
+The results of this paper leave several natural structural problems about McKinsey's condition open:
+
+\begin{enumerate}[label=\arabic*., leftmargin=1.8em]
+\item \emph{Cardinality and order structure of attainable theories.} By Bevan's assignment-independence theorem, the set of attainable boxed theories is independent of the atomic assignment. Theorem~\ref{thm:hierarchy} produces a countably infinite strictly descending chain and its limit, there are at most $2^{\aleph_0}$ attainable theories because $\Lang$ is countable, and Proposition~\ref{prop:upper} in Appendix~\ref{app:edge} shows that attainable theories are not linearly ordered. What is the exact cardinality of the set of attainable boxed theories?
+
+\item \emph{External validity and least fixed point.} Theorem~\ref{thm:hierarchy} and Propositions~\ref{prop:lower} and~\ref{prop:upper} yield $\SfourMp \subsetneq \ValM \subseteq \Elogic \cap L_\omega \subsetneq L_\omega \subsetneq \Med$, with $\Elogic \cap L_\omega$ unattainable (hence $\ValM \subsetneq \Elogic \cap L_\omega$ if $\ValM$ is attainable). Is $\ValM$ itself attainable---equivalently, does $\calM(\ValM) = \ValM$ hold---and can $\ValM$ be characterized axiomatically or semantically?
+
+\item \emph{Selection by the Grzegorczyk axiom.} By Proposition~\ref{prop:nongrz}, every attainable boxed theory omitting $G(p)$ is contained in $L_2$, while by Corollary~\ref{cor:grzselection} every attainable theory containing both $L_\omega$ and $G(p)$ equals $\Med$. Does any attainable boxed theory other than $\Med$ contain $G(p)$? By Section~\ref{sec:godel}, this is equivalent to asking whether $\ML$ is the unique consistent structurally complete intermediate logic with the disjunction property.
+
+\item \emph{Shallow witnesses and universal depth bounds.} By Theorem~\ref{thm:sharp}, if every true possibility in a McKinsey valuation $v$ has a witness of depth at most two, then $G(p)$ belongs to its boxed theory $\Delta_v$. Does any McKinsey valuation other than $u_a$ have this depth-two witness property? Conversely, depth three suffices---and is optimal---across $L_2, L_3, \dots, L_\omega$ and $\Elogic$ (Theorems~\ref{thm:hierarchy} and~\ref{thm:edge-attain}). Does three bound witnessing substitutions in \emph{every} McKinsey valuation? If not, is there any finite uniform bound?
+\end{enumerate}
+
+\appendix
+\section{Non-linearity and \texorpdfstring{$\ValM \subsetneq L_\omega$}{Val\_M subsetneq L\_omega} via binary-edge frames}\label{app:edge}
+
+By Proposition~\ref{prop:lower}, no attainable boxed theory can come from the four-world frame in which a two-point cluster sees two endpoints directly with no intervening world. Once passive intermediate worlds are interposed between a two-point cluster and its two endpoints, however, the resulting frame class becomes attainable, breaking linearity of the fixed points of $\calM$ and pushing $\ValM$ strictly below $L_\omega$.
+
+Let $X$ be a finite nonempty set and let $\mathcal{E}$ be a set of two-element subsets of $X$ ($|e| = 2$ for every $e \in \mathcal{E}$). The \emph{binary-edge frame} $F^{\mathrm{e}}(X, \mathcal{E})$ has coordinates
+\[
+  (Y, H), \qquad \varnothing \neq Y \subseteq X, \quad H \subseteq \{e \in \mathcal{E} : e \subseteq Y\}.
+\]
+Each coordinate labels a single point, except that for each $e \in \mathcal{E}$ the coordinate $(e, \{e\})$ labels \emph{two} mutually accessible copies. A point at $(Y, H)$ sees a point at $(Z, F)$ iff $Z \subseteq Y$ and $F \subseteq H$, irrespective of copy index. Write $e_x$ for the endpoint at $(\{x\}, \varnothing)$. At an active edge coordinate $(e, \{e\})$ with $e = \{x, y\}$, the two copies see each other, the passive two-element coordinate $(e, \varnothing)$, and the endpoints $e_x, e_y$. The cone of any point at $(Y, H)$ is isomorphic to $F^{\mathrm{e}}(Y, H)$, and $F^{\mathrm{e}}(X, \varnothing)$ is the ordinary Medvedev frame on $X$. Let $\calF^{\mathrm{e}}$ be the class of all binary-edge frames $F^{\mathrm{e}}(X, \mathcal{E})$, and let $\Elogic$ be the modal logic of $\calF^{\mathrm{e}}$.
+
+\begin{theorem}\label{thm:edge-attain}
+For every atomic assignment $a$, the valuation $v_{\Elogic, a}$ is a McKinsey valuation. Every true possibility in $v_{\Elogic, a}$ has a witnessing substitution of modal depth at most three, and this bound is optimal.
+\end{theorem}
+
+\begin{proof}
+Write $w = v_{\Elogic, a}$. Disjoint cones in $\calF^{\mathrm{e}}$ placed beneath a fresh isolated vertex $r_0 \notin \bigcup_j X_j$ form an amalgamated frame $F^{\mathrm{e}}(X, \mathcal{E}) \in \calF^{\mathrm{e}}$ whose root $(X, \mathcal{E})$ is not duplicated because $r_0$ lies in no edge, so Lemma~\ref{lem:true} carries over unchanged to give $w(E) = 1$ for every $E \in \Elogic$.
+
+Conversely, suppose $B \notin \Elogic$. Restrict a countermodel in $\calF^{\mathrm{e}}$ to the cone of a falsifying point $t_0$, obtaining a target model $M$ on $F^{\mathrm{e}}(X, \mathcal{E})$ with root $t_0$ at $(X, \mathcal{E})$. Choose a propositional partition $(A_i)_{i \in X}$ in fresh sentence letters and three distinct fresh letters $g, s, q$, disjoint from the partition letters and from the letters of $B$. Number the two copies of each $(e, \{e\})$ ($e \in \mathcal{E}$) by $0$ and $1$, ensuring when $(X, \mathcal{E}) = (e, \{e\})$ that $t_0$ receives the label $a(q) \in \{0, 1\}$. Put $P_i = \Diamond\Box A_i$ and $R_i = s \land A_i$ ($i \in X$), and for each target edge $e = \{i, j\} \in \mathcal{E}$, define
+\[
+\begin{aligned}
+  U_e &= \Box(A_i \lor A_j) \;\land\; \Box\bigl((R_i \to \Box A_i) \land (R_j \to \Box A_j)\bigr) \;\land\; \Box\bigl(g \to (\Diamond R_i \land \Diamond R_j)\bigr),\\
+  Q_e &= \Diamond\bigl(\delta_2(g, q) \land U_e\bigr).
+\end{aligned}
+\]
+
+Let $N$ be any model on a source frame $F^{\mathrm{e}}(U, \mathcal{E}')$, and color each $u \in U$ by the unique $c(u) \in X$ with $N, e_u \models A_{c(u)}$, so $P_i$ holds at $(Y, H)$ iff $i \in c[Y]$. Say that a source edge $h \in \mathcal{E}'$ \emph{represents} $e \in \mathcal{E}$ if at $(h, \{h\})$ both copies satisfy $g$ with opposite values of $q$, no strictly smaller coordinate accessible from $(h, \{h\})$ satisfies $g$, and $U_e$ holds at $(h, \{h\})$ (as every conjunct of $U_e$ is boxed, this does not depend on which copy is chosen). Then $c[h] = e$: both endpoints of $h$ are accessible from $(h, \{h\})$, so $\Box(A_i \lor A_j)$ forces $c[h] \subseteq e$, while each $g$-copy at $(h, \{h\})$ sees an $R_i$-world and an $R_j$-world whose accessible endpoints satisfy $A_i$ and $A_j$, giving $e \subseteq c[h]$. In particular, each $h \in \mathcal{E}'$ represents at most one $e \in \mathcal{E}$.
+
+Moreover, $Q_e$ holds at $(Y, H)$ iff some $h \in H$ represents $e$: if $(Y, H)$ sees $y_0 \models \delta_2(g, q) \land U_e$, a minimal-coordinate $g$-point in the cone of $y_0$ must see both a $(g \land q)$-point and a $(g \land \neg q)$-point at its own coordinate, which must therefore be $(h, \{h\})$ for some $h \in H$ exhausting both copies; since every conjunct of $U_e$ is boxed, $(h, \{h\})$ inherits $U_e$ from $y_0$ by transitivity and thus represents $e$. The converse is immediate.
+
+Define $f : F^{\mathrm{e}}(U, \mathcal{E}') \to F^{\mathrm{e}}(X, \mathcal{E})$ by sending each source point $z$ at $(Y, H)$ to
+\[
+  (I(z), K(z)) = \bigl(c[Y],\ \{e \in \mathcal{E} : \text{some } h \in H \text{ represents } e\}\bigr),
+\]
+selecting copy~$1$ iff $N, z \models q$ whenever $(I(z), K(z)) = (e, \{e\})$. Since $c[h] = e$ whenever $h$ represents $e$, $(I(z), K(z))$ is a valid coordinate of $F^{\mathrm{e}}(X, \mathcal{E})$. Shrinking $(Y, H)$ shrinks $(I, K)$ (forth). For the back condition, if $f(z)$ sees $t$ at $(Z, F)$, choose one representing $h_e \in H$ for each $e \in F$ and one $u_i \in Y$ of color $i$ for each $i \in Z \setminus \bigcup F$; then $(Y', H') = \bigl(\bigcup_{e \in F} h_e \cup \{u_i : i \in Z \setminus \bigcup F\},\ \{h_e : e \in F\}\bigr)$ is accessible from $z$ and maps to $(Z, F)$ (and when $(Z, F) = (e, \{e\})$, $(Y', H') = (h_e, \{h_e\})$ has a copy matching the $q$-label of $t$).
+
+Define the fiber formulas $\chi_t$ from $P_i$ ($i \in X$), $Q_e$ ($e \in \mathcal{E}$), and $q$ (at duplicated coordinates $(e, \{e\})$) and set $\sigma(p) = \bigvee_{M, t \models p} \chi_t$ for letters $p$ of $B$ (and $\sigma(p) = p$ otherwise), so $\chi_{t_0} \to \neg\sigma B \in \Elogic$. Each $P_i$ holds under $w$ by the one-point frame $F^{\mathrm{e}}(\{x\}, \varnothing)$, and each $Q_e$ ($e = \{i, j\} \in \mathcal{E}$) holds under $w$ on the five-point one-edge frame $F^{\mathrm{e}}(e, \{e\})$ by coloring $e_i$ with $A_i$ and all other points with $A_j$, making $s$ true only at $e_i, e_j$, making $g$ true only at the two copies of $(e, \{e\})$, and giving those two copies opposite values of $q$. By our copy-numbering convention at $(X, \mathcal{E})$, $w(\chi_{t_0}) = 1$, forcing $w(\sigma B) = 0$ and verifying~\eqref{eq:M}. Every replacement $\sigma(p)$ has modal depth at most three; on $F^{\mathrm{e}}(\{x, y\}, \{\{x, y\}\})$, making $p$ false at just one of the two copies of $(\{x, y\}, \{\{x, y\}\})$ falsifies $G(p)$, so $G(p) \notin \Elogic$ and Theorem~\ref{thm:sharp}(2) gives optimality.
+\end{proof}
+
+\begin{proposition}[Non-linearity and strictness below $L_\omega$]\label{prop:upper}
+\leavevmode
+\begin{enumerate}[label=(\arabic*), leftmargin=2.2em]
+\item For pairwise distinct sentence letters $p, q, s$, putting $C = \Diamond\Box p \land \Diamond\Box\neg p$, we have $\neg\delta_2(C \land s, q) \in L_\omega \setminus \Elogic$. Consequently, $\ValM \subseteq \Elogic \cap L_\omega \subsetneq L_\omega$.
+\item We have $\Elogic \subsetneq L_2$, and $\Elogic$ is incomparable with $L_k$ for every $3 \leq k \leq \omega$. In particular, the attainable boxed theories are not linearly ordered by inclusion.
+\item The intersection $\Elogic \cap L_\omega$ is not an attainable boxed theory.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) If a point $z$ of a model over $\calF_\omega$ satisfied $\delta_2(C \land s, q)$, a minimal-coordinate $(C \land s)$-point in the cone of $z$ would lie at an active singleton $(\{u\}, \{u\})$; since $e_u$ is the sole endpoint accessible from $(\{u\}, \{u\})$ (and is seen by every world in its cone), $C$ fails there, a contradiction. Hence $\neg\delta_2(C \land s, q) \in L_\omega$. On $F^{\mathrm{e}}(\{x, y\}, \{\{x, y\}\})$, making $p$ hold at $e_x$ and fail at $e_y$, $s$ hold only at the two copies of $(\{x, y\}, \{\{x, y\}\})$, and $q$ hold at just one copy satisfies $\delta_2(C \land s, q)$ at both copies, so $\neg\delta_2(C \land s, q) \notin \Elogic$. Since $\Elogic$ is attainable by Theorem~\ref{thm:edge-attain}, $\ValM \subseteq \Elogic \cap L_\omega \subsetneq L_\omega$.
+
+(2) Since $\Elogic$ is attainable and $G(p) \notin \Elogic$, Proposition~\ref{prop:nongrz} gives $\Elogic \subseteq L_2$, and~(1) makes the inclusion strict because $L_\omega \subseteq L_2$. For $3 \leq k \leq \omega$,~(1) gives $\neg\delta_2(C \land s, q) \in L_k \setminus \Elogic$, while no coordinate in $\calF^{\mathrm{e}}$ has more than two copies, so for $\delta_3$ as in~\eqref{eq:cycle-detector} we have $\neg\delta_3 \in \Elogic \setminus L_3 \subseteq \Elogic \setminus L_k$.
+
+(3) Choose $A \in \Elogic \setminus L_\omega$ and $B \in L_\omega \setminus \Elogic$ by~(2). By necessitation and propositional logic, $\Box A \lor \Box B$ belongs to both $\Elogic$ and $L_\omega$, hence to $\Elogic \cap L_\omega$. Yet for any McKinsey valuation $v$, if $\Box A \lor \Box B \in \Delta_v$, applying~\eqref{eq:M} with the identity substitution gives $v(\Box A \lor \Box B) = 1$, so $A \in \Delta_v$ or $B \in \Delta_v$. Since neither $A$ nor $B$ belongs to $\Elogic \cap L_\omega$, no McKinsey valuation has $\Delta_v = \Elogic \cap L_\omega$.
+\end{proof}
+
+\section*{Formalization}
+The accompanying Lean~4 formalization is available at \url{https://github.com/jamesj64/subst-logical-necessity}. Relying only on Lean's standard axioms (\texttt{propext}, \texttt{Classical.\allowbreak choice}, and \texttt{Quot.sound}), it machine-checks Theorem~\ref{thm:main}, Lemmas~\ref{lem:true}--\ref{lem:morph}, Corollary~\ref{cor:depth}, Theorem~\ref{thm:hierarchy}, Corollary~\ref{cor:fixed}, Theorem~\ref{thm:sharp}, Propositions~\ref{prop:nongrz}, \ref{prop:companion} (including boxed-atom agreement), and~\ref{prop:lower}, the direct~(R1)-failure for $G(p)$ in Section~\ref{sec:syntactic}, and Theorem~\ref{thm:edge-attain} and Proposition~\ref{prop:upper} in Appendix~\ref{app:edge}, together with Fine's existence theorem, Bacon and Fine's upper and lower bounds, Bevan's assignment-independence theorem, and supplementary extensions (including a higher-arity hyperedge hierarchy pushing $\ValM$ unconditionally below $\Elogic \cap L_\omega$ and depth-three normal forms along the canonical chain). Corollary~\ref{cor:grzselection} and the Je\v{r}\'abek/Blok--Esakia discussion in Section~\ref{sec:godel} are metatheoretic deductions from the cited literature.
+
+\section*{Acknowledgements}
+OpenAI GPT-6.2 Astra assisted with the mathematical proofs, counterexamples, formalization, and revisions.
+
+\paragraph{Competing interests.}
+The author declares none.
+
+\paragraph{Funding.}
+This research received no specific grant from any funding agency, commercial or not-for-profit sectors.
+
+\section*{References}
+
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\raggedright
+\everypar{\hangindent=1.5em\hangafter=1}
+
+Almeida, R.~N., \& Knudstorp, S.~B. (2026). Medvedev logic is undecidable. Preprint, \href{https://arxiv.org/abs/2609.13359}{arXiv:2609.13359}.
+
+Bacon, A., \& Fine, K. (2024). The logic of logical necessity. In Y.~Weiss \& R.~Birman (Eds.), \emph{Saul Kripke on Modal Logic}, Outstanding Contributions to Logic, vol.~30 (pp.~43--92). Springer. \doi{10.1007/978-3-031-57635-5_4}.
+
+Bevan, M. (2022). \emph{Logic and Modality}. DPhil thesis, University of Oxford. \href{https://ora.ox.ac.uk/objects/uuid:fd4930f0-84e5-450b-8b6a-cb23743bbff5}{Oxford Research Archive}.
+
+Bevan, M. (2025). Logics of logics. \emph{The Review of Symbolic Logic}, 18(4), 1192--1202. \doi{10.1017/S1755020325100890}.
+
+Blackburn, P., de Rijke, M., \& Venema, Y. (2001). \emph{Modal Logic}. Cambridge Tracts in Theoretical Computer Science, vol.~53. Cambridge University Press.
+
+Chagrov, A., \& Zakharyaschev, M. (1997). \emph{Modal Logic}. Oxford Logic Guides, vol.~35. Clarendon Press.
+
+Friedman, H. (1975). One hundred and two problems in mathematical logic. \emph{The Journal of Symbolic Logic}, 40(2), 113--129. \doi{10.2307/2271891}.
+
+Grzegorczyk, A. (1967). Some relational systems and the associated topological spaces. \emph{Fundamenta Mathematicae}, 60(3), 223--231. \doi{10.4064/fm-60-3-223-231}.
+
+McKinsey, J.~C.~C. (1945). On the syntactical construction of systems of modal logic. \emph{The Journal of Symbolic Logic}, 10(3), 83--94. \doi{10.2307/2267027}.
+
+Medvedev, Yu.~T. (1962). Finite problems. \emph{Soviet Mathematics Doklady}, 3, 227--230.
+
+Medvedev, Yu.~T. (1966). Interpretation of logical formulas by means of finite problems. \emph{Soviet Mathematics Doklady}, 7, 857--860.
+
+Prucnal, T. (1979). On two problems of Harvey Friedman. \emph{Studia Logica}, 38(3), 247--262. \doi{10.1007/BF00405383}.
+
+Shehtman, V. (1990). Modal counterparts of Medvedev logic of finite problems are not finitely axiomatizable. \emph{Studia Logica}, 49(3), 365--385. \doi{10.1007/BF00370370}.
+
+Stronkowski, M.~M. (2018). On the Blok--Esakia theorem for universal classes. Preprint, \href{https://arxiv.org/abs/1810.09286}{arXiv:1810.09286}.
+
+\endgroup
+
+\end{document}
